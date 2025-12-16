@@ -1,65 +1,16 @@
-const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const dotenv = require('dotenv');
-const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
-const path = require('path');
-const connectDB = require('./config/db');
 const Project = require('./models/Project');
 const User = require('./models/User');
-
-// Load environment variables
-dotenv.config();
-
-// Connect to MongoDB
-connectDB();
-
-const app = express();
-
-// Allow JSON bodies
-app.use(express.json());
-
-// Serve uploaded files as static content
-app.use('/uploads', express.static('uploads'));
-
-// Enable CORS (adjust origin in .env as needed)
-const corsOrigin = process.env.CORS_ORIGIN || '*';
-app.use(cors({ origin: corsOrigin, credentials: true }));
-
-// Basic API root route
-app.get('/api', (req, res) => res.send('CollabCampus API Running'));
-
-// REST routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/projects', require('./routes/projects'));
-app.use('/api/tasks', require('./routes/tasks'));
-app.use('/api/invites', require('./routes/invites'));
-app.use('/api/resumes', require('./routes/resumes'));
-
-// Health endpoint (ensure this is before SPA fallback)
-app.get('/api/health', (req, res) => {
-	const state = mongoose.connection.readyState; // 0: disconnected, 1: connected, 2: connecting, 3: disconnecting
-	const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
-	res.json({ status: 'ok', db: states[state] || String(state) });
-});
-
-// Serve frontend build (SPA) from /dist
-const distPath = path.join(__dirname, 'dist');
-app.use(express.static(distPath));
-
-// SPA fallback: send index.html for non-API routes
-app.get('*', (req, res) => {
-	// Avoid interfering with explicit API or upload routes if matched earlier
-	res.sendFile(path.join(distPath, 'index.html'));
-});
+const app = require('./app');
 
 // Create HTTP server and attach Socket.io
 const server = http.createServer(app);
 const io = new Server(server, {
 	cors: {
-		origin: corsOrigin,
+		origin: process.env.CORS_ORIGIN || '*',
 		methods: ['GET', 'POST', 'PATCH'],
 		credentials: true,
 	},
